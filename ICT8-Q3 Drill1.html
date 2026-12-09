@@ -1,0 +1,1129 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OBMC ICT 8 • Drill 1: User Interface Icon & Layer Architecture Lab</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Plus Jakarta Sans, Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&family=Roboto:wght@500;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Canvas Confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Inter"', 'sans-serif'],
+                        display: ['"Plus Jakarta Sans"', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'monospace'],
+                        roboto: ['"Roboto"', 'sans-serif'],
+                    },
+                    colors: {
+                        obmc: {
+                            teal: '#1E5668',
+                            tealDark: '#164453',
+                            tealLight: '#EBF4F6',
+                            gold: '#F5B82E',
+                            goldDark: '#D99B16',
+                            goldLight: '#FEF8E7'
+                        },
+                        figma: {
+                            blue: '#0D99FF',
+                            purple: '#A259FF',
+                            emerald: '#1BC47D',
+                            coral: '#F24E1E',
+                            dark: '#1E1E1E',
+                            panel: '#2C2C2C'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .obmc-grid-bg {
+            background-color: #F6F9FA;
+            background-image: radial-gradient(#CBD9DE 1.25px, transparent 1.25px);
+            background-size: 20px 20px;
+        }
+        .selection-bounding {
+            border: 2px solid #0D99FF;
+            position: relative;
+        }
+        .selection-handle {
+            width: 8px;
+            height: 8px;
+            background: #FFFFFF;
+            border: 2px solid #0D99FF;
+            position: absolute;
+        }
+        .h-tl { top: -5px; left: -5px; }
+        .h-tr { top: -5px; right: -5px; }
+        .h-bl { bottom: -5px; left: -5px; }
+        .h-br { bottom: -5px; right: -5px; }
+
+        /* Tree connector lines matching the OBMC worksheet diagram */
+        .tree-branch {
+            position: relative;
+        }
+        .tree-branch::before {
+            content: '';
+            position: absolute;
+            left: -14px;
+            top: -12px;
+            bottom: 50%;
+            width: 2px;
+            background-color: #94A3B8;
+        }
+        .tree-branch::after {
+            content: '';
+            position: absolute;
+            left: -14px;
+            top: 50%;
+            width: 12px;
+            height: 2px;
+            background-color: #94A3B8;
+        }
+    </style>
+</head>
+<body class="obmc-grid-bg text-slate-900 font-sans antialiased selection:bg-obmc-teal selection:text-white">
+
+    <!-- ===================================================================== -->
+    <!-- 1. STICKY OBMC HEADER & LIVE PROGRESS BAR                             -->
+    <!-- ===================================================================== -->
+    <header class="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-xs">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16 gap-3">
+                <!-- Left: OBMC 60th Legacy Emblem & Course Label -->
+                <div class="flex items-center gap-3 min-w-0">
+                    <!-- Custom OBMC 60 Diamond Legacy Emblem SVG -->
+                    <div class="w-10 h-10 rounded-xl bg-obmc-tealLight border border-obmc-teal/20 flex items-center justify-center shrink-0">
+                        <svg width="28" height="28" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <circle cx="24" cy="20" r="13" fill="#F5B82E"/>
+                            <!-- Stylized Butterfly Motif inside Gold Circle -->
+                            <path d="M24 14C21.5 11.5 18 12.5 18.5 16.5C19 19 22 19.5 24 20C26 19.5 29 19 29.5 16.5C30 12.5 26.5 11.5 24 14Z" fill="#1E5668"/>
+                            <path d="M24 20C21.5 20.5 19 22 19.5 25C20 27.5 22.5 27 24 24.5C25.5 27 28 27.5 28.5 25C29 22 26.5 20.5 24 20Z" fill="#D9534F"/>
+                            <!-- Teal Numeral 6 -->
+                            <path d="M16.5 10C10.5 10 6 15 6 22C6 28.5 10.2 32.5 15.2 32.5C19.6 32.5 22.5 29.3 22.5 25.3C22.5 21.5 19.6 18.8 15.8 18.8C13.5 18.8 11.6 19.8 10.6 21.3C10.8 16.5 13.4 13.8 17.2 13.8L16.5 10ZM15.2 28.8C12.7 28.8 11 27 11 24.8C11 22.7 12.7 21.2 15.1 21.2C17.4 21.2 18.9 22.8 18.9 25C18.9 27.2 17.4 28.8 15.2 28.8Z" fill="#1E5668"/>
+                        </svg>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2">
+                            <span class="font-display font-extrabold text-xs sm:text-sm text-obmc-teal truncate">
+                                OBMC Junior High School • ICT 8
+                            </span>
+                            <span class="hidden sm:inline-block text-[10px] font-mono font-extrabold bg-obmc-goldLight text-amber-900 border border-obmc-gold/40 px-2 py-0.5 rounded-full shrink-0">
+                                3RD QUARTER • AY 2026–2027
+                            </span>
+                        </div>
+                        <div class="text-[11px] text-slate-500 font-mono truncate">Drill 1 • 10 Points Total</div>
+                    </div>
+                </div>
+
+                <!-- Center: Quick-Jump Navigation -->
+                <nav class="hidden lg:flex items-center gap-5 text-xs font-bold text-slate-600">
+                    <a href="#sec-objective" class="hover:text-obmc-teal transition">I. Objective</a>
+                    <a href="#sec-instructions" class="hover:text-obmc-teal transition">II. Instructions (A–D)</a>
+                    <a href="#sec-checklist" class="hover:text-obmc-teal transition">III. Checklist</a>
+                    <a href="#sec-share-sample" class="hover:text-obmc-teal transition">IV–V. Share &amp; Sample</a>
+                    <a href="#sec-rubric" class="hover:text-obmc-teal transition">VI. Rubric</a>
+                </nav>
+
+                <!-- Right: Live Checklist Counter -->
+                <a href="#sec-checklist" class="flex items-center gap-2 bg-obmc-teal hover:bg-obmc-tealDark text-white px-3.5 py-2 rounded-xl transition shrink-0 shadow-xs">
+                    <span id="nav-status-dot" class="w-2.5 h-2.5 rounded-full bg-obmc-gold"></span>
+                    <span id="nav-checklist-counter" class="text-xs font-mono font-bold">0 / 5 Ready</span>
+                </a>
+            </div>
+        </div>
+        <!-- Live Checklist Progress Bar -->
+        <div class="w-full h-1 bg-slate-200">
+            <div id="top-checklist-bar" class="h-full bg-gradient-to-r from-obmc-teal via-figma-blue to-obmc-gold transition-all duration-300" style="width: 0%"></div>
+        </div>
+    </header>
+
+    <!-- Toast Notification Banner -->
+    <div id="toast-box" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-50 bg-obmc-tealDark text-white border border-obmc-gold px-4 py-2 rounded-xl shadow-xl text-xs font-mono flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-obmc-gold animate-ping"></span>
+        <span id="toast-message">Copied to clipboard!</span>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- HERO BANNER & SECTION I: LEARNING OBJECTIVE                           -->
+    <!-- ===================================================================== -->
+    <section id="sec-objective" class="py-10 sm:py-14 border-b border-slate-200">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+
+            <!-- OBMC Worksheet Header Banner Card -->
+            <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-xs">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+                    <!-- Left School Identity -->
+                    <div class="flex items-center gap-4">
+                        <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-obmc-tealLight border border-obmc-teal/20 flex flex-col items-center justify-center shrink-0 p-2">
+                            <svg width="42" height="36" viewBox="0 0 40 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <circle cx="24" cy="18" r="12" fill="#F5B82E"/>
+                                <path d="M24 12.5C21.5 10 18 11 18.5 15C19 17.5 22 18 24 18.5C26 18 29 17.5 29.5 15C30 11 26.5 10 24 12.5Z" fill="#1E5668"/>
+                                <path d="M24 18.5C21.5 19 19 20.5 19.5 23.5C20 26 22.5 25.5 24 23C25.5 25.5 28 26 28.5 23.5C29 20.5 26.5 19 24 18.5Z" fill="#D9534F"/>
+                                <path d="M16.5 8C10.5 8 6 13 6 20C6 26.5 10.2 30.5 15.2 30.5C19.6 30.5 22.5 27.3 22.5 23.3C22.5 19.5 19.6 16.8 15.8 16.8C13.5 16.8 11.6 17.8 10.6 19.3C10.8 14.5 13.4 11.8 17.2 11.8L16.5 8ZM15.2 26.8C12.7 26.8 11 25 11 22.8C11 20.7 12.7 19.2 15.1 19.2C17.4 19.2 18.9 20.8 18.9 23C18.9 25.2 17.4 26.8 15.2 26.8Z" fill="#1E5668"/>
+                            </svg>
+                            <span class="font-display font-extrabold text-[11px] tracking-wider text-obmc-teal leading-none mt-0.5">OBMC</span>
+                            <span class="text-[6px] font-bold tracking-tight text-slate-500 uppercase mt-0.5 text-center leading-tight">A Diamond Legacy<br>of Learning</span>
+                        </div>
+                        <div class="space-y-1">
+                            <div class="text-xs sm:text-sm font-semibold text-slate-500">Junior High School • 3RD QUARTER</div>
+                            <div class="font-display text-lg sm:text-xl font-extrabold text-obmc-teal">ICT 8 • AY 2026–2027</div>
+                            <div class="inline-flex items-center gap-1.5 bg-obmc-goldLight border border-obmc-gold/50 text-amber-950 text-xs font-mono font-extrabold px-2.5 py-0.5 rounded-lg">
+                                <span>Total Score: 10 Points</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right Deep Teal Title Pill matching the PDF header -->
+                    <div class="lg:max-w-xl w-full bg-obmc-teal text-white rounded-2xl px-6 py-5 sm:px-8 sm:py-6 shadow-md border border-obmc-tealDark">
+                        <div class="text-[11px] font-mono uppercase tracking-widest text-obmc-gold font-bold mb-1">
+                            Figma Foundations Lab
+                        </div>
+                        <h1 class="font-display text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight leading-snug">
+                            Drill 1: User Interface Icon &amp; Layer Architecture Lab
+                        </h1>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Section I: Learning Objective Card -->
+            <div class="bg-white rounded-3xl p-6 sm:p-8 border-2 border-obmc-teal/25 shadow-xs">
+                <div class="flex flex-col sm:flex-row sm:items-start gap-4">
+                    <div class="w-12 h-12 rounded-2xl bg-obmc-teal text-white flex items-center justify-center font-display font-extrabold text-lg shrink-0 shadow-xs">
+                        I
+                    </div>
+                    <div class="space-y-1.5">
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs font-mono font-extrabold uppercase tracking-wider text-obmc-teal">Section I • Learning Objective</span>
+                        </div>
+                        <p class="text-base sm:text-lg font-semibold text-slate-800 leading-relaxed">
+                            Navigate the Figma workspace to insert and resize five labeled UI icon images, and organize every element in the Layers Panel with clean grouping and descriptive names.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- MAIN WORKSHEET BODY -->
+    <main class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-16">
+
+        <!-- ================================================================= -->
+        <!-- SECTION II: STEP-BY-STEP INSTRUCTIONS (A, B, C, D)                -->
+        <!-- ================================================================= -->
+        <section id="sec-instructions" class="space-y-8">
+            <div class="flex items-center gap-3">
+                <span class="w-10 h-10 rounded-xl bg-obmc-teal text-white font-display font-extrabold flex items-center justify-center text-base shrink-0">II</span>
+                <div>
+                    <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-obmc-tealDark">Step-by-Step Instructions</h2>
+                    <p class="text-xs sm:text-sm text-slate-600">Complete Parts A through D in Figma to earn all 10 points.</p>
+                </div>
+            </div>
+
+            <!-- PART A: Workspace Setup (2 pts) -->
+            <article class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-xs space-y-6">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
+                    <div class="flex items-center gap-2.5">
+                        <span class="px-3 py-1 rounded-xl bg-obmc-teal text-white font-mono text-xs font-extrabold">PART A</span>
+                        <h3 class="font-display text-lg sm:text-xl font-extrabold text-slate-900">Workspace Setup</h3>
+                    </div>
+                    <span class="px-3 py-1 rounded-xl bg-obmc-goldLight border border-obmc-gold/50 text-amber-950 font-mono text-xs font-extrabold">2 pts</span>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                    <!-- Instructions 1–4 -->
+                    <ol class="lg:col-span-6 space-y-3 text-sm text-slate-700 list-decimal pl-5">
+                        <li>Open <strong>Figma</strong> in your browser or desktop app and sign in with your student account.</li>
+                        <li>Click <strong>+ Design file</strong> to open a blank canvas.</li>
+                        <li>
+                            Click the file title at the top center (<code class="bg-slate-100 px-1.5 py-0.5 rounded font-mono text-xs font-bold">Untitled</code>) and rename it using this exact format:<br>
+                            <code class="inline-block mt-1.5 bg-obmc-tealLight text-obmc-tealDark border border-obmc-teal/20 px-2.5 py-1 rounded-lg font-mono text-xs font-extrabold">
+                                GH_[ICT8Section]_Q3Drill1_[LastName Firstname]
+                            </code><br>
+                            <span class="text-xs text-slate-500 italic">(Example: <code class="font-mono text-slate-700">GH_ICT8E_Q3Drill1_Santos Juan</code>)</span>
+                        </li>
+                        <li>
+                            Press <kbd class="px-2 py-0.5 bg-slate-100 border border-slate-300 rounded font-mono text-xs font-bold">F</kbd> to select the <strong>Frame Tool</strong> and draw a container frame on your canvas (<strong>800 × 300 px</strong>) to hold your 5 icon images neatly in a horizontal row. Rename this main frame <code class="bg-purple-50 text-figma-purple px-1.5 py-0.5 rounded font-mono text-xs font-bold">Icon_Set_Container</code>.
+                        </li>
+                    </ol>
+
+                    <!-- Interactive OBMC Filename Generator -->
+                    <div class="lg:col-span-6 bg-obmc-tealDark text-white rounded-2xl p-5 border border-obmc-teal space-y-4">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-mono font-extrabold text-obmc-gold uppercase flex items-center gap-1.5">
+                                <i data-lucide="sparkles" class="w-4 h-4"></i>
+                                <span>Live File Name Builder</span>
+                            </span>
+                            <span class="text-[11px] font-mono text-slate-300">Auto-formats for Figma</span>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label for="gen-section" class="block text-[11px] font-mono text-slate-300 mb-1">ICT 8 Section (e.g., ICT8E)</label>
+                                <input id="gen-section" type="text" maxlength="12" value="ICT8E" oninput="updateGeneratedFilename()" placeholder="ICT8E" class="w-full bg-slate-900/80 border border-slate-600 focus:border-obmc-gold rounded-xl px-3 py-2 text-xs sm:text-sm font-mono font-bold text-white outline-none">
+                            </div>
+                            <div>
+                                <label for="gen-fullname" class="block text-[11px] font-mono text-slate-300 mb-1">LastName Firstname</label>
+                                <input id="gen-fullname" type="text" maxlength="28" value="Santos Juan" oninput="updateGeneratedFilename()" placeholder="Santos Juan" class="w-full bg-slate-900/80 border border-slate-600 focus:border-obmc-gold rounded-xl px-3 py-2 text-xs sm:text-sm font-mono font-bold text-white outline-none">
+                            </div>
+                        </div>
+
+                        <div class="bg-slate-950/90 border border-slate-700 p-3.5 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div class="min-w-0">
+                                <div class="text-[10px] font-mono text-slate-400 uppercase">Your Figma File Title:</div>
+                                <div id="generated-filename-output" class="font-mono text-sm sm:text-base font-extrabold text-obmc-gold truncate">
+                                    GH_ICT8E_Q3Drill1_Santos Juan
+                                </div>
+                            </div>
+                            <button onclick="copyGeneratedFilename()" class="px-3.5 py-2 rounded-xl bg-obmc-gold hover:bg-obmc-goldDark text-slate-950 font-extrabold text-xs flex items-center justify-center gap-1.5 transition shrink-0 cursor-pointer">
+                                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                                <span id="copy-filename-label">Copy Title</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </article>
+
+            <!-- PART B: Insert & Resize 5 UI Icon Images (4 pts) -->
+            <article class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-xs space-y-6">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
+                    <div class="flex items-center gap-2.5">
+                        <span class="px-3 py-1 rounded-xl bg-obmc-teal text-white font-mono text-xs font-extrabold">PART B</span>
+                        <h3 class="font-display text-lg sm:text-xl font-extrabold text-slate-900">Insert &amp; Resize 5 UI Icon Images</h3>
+                    </div>
+                    <span class="px-3 py-1 rounded-xl bg-obmc-goldLight border border-obmc-gold/50 text-amber-950 font-mono text-xs font-extrabold">4 pts</span>
+                </div>
+
+                <p class="text-sm text-slate-700 leading-relaxed">
+                    Using the <strong>Place Image</strong> tool (<kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-300 rounded font-mono text-xs font-bold">Ctrl + Shift + K</kbd> on Windows / <kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-300 rounded font-mono text-xs font-bold">Cmd + Shift + K</kbd> on Mac, or via the Top Toolbar shape menu → <strong>Place image...</strong>), import <strong>5 clean UI icon images</strong> provided by your teacher (or downloaded from your class folder) that you will later reuse in your Desktop and Mobile wireframes:
+                </p>
+
+                <!-- 5 Required Icon Cards -->
+                <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+                    <div class="bg-obmc-tealLight/60 border border-obmc-teal/20 rounded-2xl p-3.5 text-center space-y-2">
+                        <div class="w-11 h-11 mx-auto rounded-xl bg-white border border-slate-200 flex items-center justify-center shadow-2xs text-figma-blue">
+                            <i data-lucide="search" class="w-5 h-5"></i>
+                        </div>
+                        <div class="text-xs font-bold text-slate-900">1. Search Icon Image</div>
+                        <div class="text-[10px] font-mono text-obmc-teal font-bold">48 × 48 px</div>
+                    </div>
+
+                    <div class="bg-obmc-tealLight/60 border border-obmc-teal/20 rounded-2xl p-3.5 text-center space-y-2">
+                        <div class="w-11 h-11 mx-auto rounded-xl bg-white border border-slate-200 flex items-center justify-center shadow-2xs text-amber-500">
+                            <i data-lucide="bell" class="w-5 h-5"></i>
+                        </div>
+                        <div class="text-xs font-bold text-slate-900">2. Notification Bell Icon</div>
+                        <div class="text-[10px] font-mono text-obmc-teal font-bold">48 × 48 px</div>
+                    </div>
+
+                    <div class="bg-obmc-tealLight/60 border border-obmc-teal/20 rounded-2xl p-3.5 text-center space-y-2">
+                        <div class="w-11 h-11 mx-auto rounded-xl bg-white border border-slate-200 flex items-center justify-center shadow-2xs text-emerald-600">
+                            <i data-lucide="user-circle" class="w-5 h-5"></i>
+                        </div>
+                        <div class="text-xs font-bold text-slate-900">3. User Profile Avatar</div>
+                        <div class="text-[10px] font-mono text-obmc-teal font-bold">48 × 48 px</div>
+                    </div>
+
+                    <div class="bg-obmc-tealLight/60 border border-obmc-teal/20 rounded-2xl p-3.5 text-center space-y-2">
+                        <div class="w-11 h-11 mx-auto rounded-xl bg-white border border-slate-200 flex items-center justify-center shadow-2xs text-figma-blue">
+                            <i data-lucide="play-circle" class="w-5 h-5"></i>
+                        </div>
+                        <div class="text-xs font-bold text-slate-900">4. Media Play Badge</div>
+                        <div class="text-[10px] font-mono text-obmc-teal font-bold">48 × 48 px</div>
+                    </div>
+
+                    <div class="col-span-2 sm:col-span-1 bg-obmc-tealLight/60 border border-obmc-teal/20 rounded-2xl p-3.5 text-center space-y-2">
+                        <div class="w-11 h-11 mx-auto rounded-xl bg-white border border-slate-200 flex items-center justify-center shadow-2xs text-obmc-goldDark">
+                            <i data-lucide="star" class="w-5 h-5"></i>
+                        </div>
+                        <div class="text-xs font-bold text-slate-900">5. Star Rating Badge</div>
+                        <div class="text-[10px] font-mono text-obmc-teal font-bold">48 × 48 px</div>
+                    </div>
+                </div>
+
+                <!-- Formatting Rules + Interactive Constrain Proportions Simulator -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center pt-2">
+                    <div class="lg:col-span-6 space-y-3">
+                        <h4 class="font-display text-sm font-extrabold uppercase tracking-wider text-obmc-teal">Formatting Rules for Your Images:</h4>
+                        <ul class="space-y-2 text-sm text-slate-700 list-disc pl-5">
+                            <li>Resize each icon image to an exact <strong>48 × 48 px</strong> square using the <strong>W (Width)</strong> and <strong>H (Height)</strong> fields in the right-hand <strong>Design Inspector</strong>.</li>
+                            <li>Click the <strong>Constrain Proportions</strong> link icon (<span class="inline-flex items-center px-1.5 py-0.5 rounded bg-slate-100 border border-slate-300 font-mono text-xs font-bold">🔗</span>) in the Design Inspector before resizing so your images do not look stretched or squished.</li>
+                            <li>Arrange all 5 icon images in a neat horizontal row inside <code class="font-mono text-xs text-obmc-teal font-bold">Icon_Set_Container</code> with equal spacing between them.</li>
+                        </ul>
+                        <div class="bg-obmc-goldLight border border-obmc-gold/50 rounded-xl p-3 text-xs text-amber-950">
+                            <strong>Pro Tip:</strong> Hold <kbd class="px-1.5 py-0.5 bg-white border border-amber-300 rounded font-mono font-bold">Shift</kbd> while dragging the corner handles of an image on the canvas to keep its proportions locked cleanly (<strong>1:1 ratio</strong>).
+                        </div>
+                    </div>
+
+                    <!-- Interactive Constrain Proportions Simulator -->
+                    <div class="lg:col-span-6 bg-slate-900 text-white p-5 rounded-2xl border border-slate-700 space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="text-[11px] font-mono font-bold text-obmc-gold uppercase">Interactive Inspector Simulator</span>
+                            <button onclick="toggleConstrainDemo()" id="constrain-toggle-btn" class="px-3 py-1 rounded-lg bg-figma-emerald text-slate-950 font-mono font-extrabold text-xs flex items-center gap-1.5 transition cursor-pointer">
+                                <span id="constrain-link-icon">🔗</span>
+                                <span id="constrain-btn-text">Constrain Proportions: ON</span>
+                            </button>
+                        </div>
+
+                        <div class="grid grid-cols-12 gap-3 items-center bg-slate-950 p-3.5 rounded-xl border border-slate-800">
+                            <div class="col-span-5 flex flex-col items-center justify-center py-2">
+                                <div id="constrain-icon-box" class="w-12 h-12 rounded-xl bg-amber-400/20 border-2 border-obmc-gold flex items-center justify-center transition-all duration-300">
+                                    <i data-lucide="bell" id="constrain-bell-svg" class="w-6 h-6 text-obmc-gold transition-all duration-300"></i>
+                                </div>
+                                <span id="constrain-caption" class="text-[10px] font-mono text-figma-emerald mt-2 font-bold">48 × 48 Square ✓</span>
+                            </div>
+
+                            <div class="col-span-7 space-y-1.5 text-xs font-mono">
+                                <div class="flex items-center justify-between bg-slate-900 px-2.5 py-1.5 rounded border border-slate-800">
+                                    <span class="text-slate-400">W (Width)</span>
+                                    <span id="constrain-w-val" class="font-bold text-white">48</span>
+                                </div>
+                                <div class="flex items-center justify-between bg-slate-900 px-2.5 py-1.5 rounded border border-slate-800">
+                                    <span class="text-slate-400">H (Height)</span>
+                                    <span id="constrain-h-val" class="font-bold text-white">48</span>
+                                </div>
+                                <p id="constrain-explain" class="text-[11px] font-sans text-slate-300 pt-1">
+                                    Link icon <strong>🔗 is ON</strong>: W and H stay locked in a 1:1 ratio with zero distortion!
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </article>
+
+            <!-- PART C: Add Clear Text Labels (2 pts) -->
+            <article class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-xs space-y-6">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
+                    <div class="flex items-center gap-2.5">
+                        <span class="px-3 py-1 rounded-xl bg-obmc-teal text-white font-mono text-xs font-extrabold">PART C</span>
+                        <h3 class="font-display text-lg sm:text-xl font-extrabold text-slate-900">Add Clear Text Labels</h3>
+                    </div>
+                    <span class="px-3 py-1 rounded-xl bg-obmc-goldLight border border-obmc-gold/50 text-amber-950 font-mono text-xs font-extrabold">2 pts</span>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                    <ol class="lg:col-span-6 space-y-2.5 text-sm text-slate-700 list-decimal pl-5">
+                        <li>Press <kbd class="px-2 py-0.5 bg-slate-100 border border-slate-300 rounded font-mono text-xs font-bold">T</kbd> to select the <strong>Text Tool</strong> and click directly beneath each of your 5 icon images.</li>
+                        <li>
+                            Type a short, clear label for each icon:<br>
+                            <span class="inline-block mt-1 font-mono font-bold text-xs bg-slate-100 px-2.5 py-1 rounded-lg text-obmc-tealDark">
+                                Search &nbsp;|&nbsp; Alerts &nbsp;|&nbsp; Profile &nbsp;|&nbsp; Play &nbsp;|&nbsp; Favorite
+                            </span>
+                        </li>
+                        <li>Set all 5 labels to the <strong>same font family</strong> (e.g., <em>Inter</em> or <em>Roboto</em>), <strong>same font size</strong> (<code>12px–14px</code>), and align them horizontally so every label sits at the exact same <strong>Y coordinate</strong>.</li>
+                    </ol>
+
+                    <!-- Interactive Typography & Y-Alignment Tester -->
+                    <div class="lg:col-span-6 bg-obmc-tealLight/60 rounded-2xl p-5 border border-obmc-teal/20 space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="text-xs font-mono font-extrabold text-obmc-teal">LIVE LABEL ALIGNMENT PREVIEW</span>
+                            <div class="flex items-center gap-2">
+                                <select id="label-font-select" onchange="updateLabelPreview()" class="bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-bold text-slate-700 outline-none">
+                                    <option value="font-sans">Font: Inter</option>
+                                    <option value="font-roboto">Font: Roboto</option>
+                                </select>
+                                <select id="label-size-select" onchange="updateLabelPreview()" class="bg-white border border-slate-300 rounded-lg px-2 py-1 text-xs font-mono font-bold text-slate-700 outline-none">
+                                    <option value="12px">12px</option>
+                                    <option value="13px" selected>13px</option>
+                                    <option value="14px">14px</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="bg-white rounded-xl p-4 border border-slate-200">
+                            <div id="live-labels-row" class="grid grid-cols-5 gap-2 text-center font-sans" style="font-size: 13px;">
+                                <div class="py-1.5 px-1 rounded bg-slate-50 border border-slate-200 font-semibold text-slate-800">Search</div>
+                                <div class="py-1.5 px-1 rounded bg-slate-50 border border-slate-200 font-semibold text-slate-800">Alerts</div>
+                                <div class="py-1.5 px-1 rounded bg-slate-50 border border-slate-200 font-semibold text-slate-800">Profile</div>
+                                <div class="py-1.5 px-1 rounded bg-slate-50 border border-slate-200 font-semibold text-slate-800">Play</div>
+                                <div class="py-1.5 px-1 rounded bg-slate-50 border border-slate-200 font-semibold text-slate-800">Favorite</div>
+                            </div>
+                            <div class="mt-2 border-t border-dashed border-figma-coral flex items-center justify-between text-[10px] font-mono text-figma-coral pt-1">
+                                <span>Horizontal Alignment Guide: Y = 186px</span>
+                                <span id="label-spec-readout">Inter • 13px ✓</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </article>
+
+            <!-- PART D: Group & Rename Every Layer Cleanly (2 pts) -->
+            <article class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-xs space-y-6">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
+                    <div class="flex items-center gap-2.5">
+                        <span class="px-3 py-1 rounded-xl bg-obmc-teal text-white font-mono text-xs font-extrabold">PART D</span>
+                        <h3 class="font-display text-lg sm:text-xl font-extrabold text-slate-900">Group &amp; Rename Every Layer Cleanly</h3>
+                    </div>
+                    <span class="px-3 py-1 rounded-xl bg-obmc-goldLight border border-obmc-gold/50 text-amber-950 font-mono text-xs font-extrabold">2 pts</span>
+                </div>
+
+                <ol class="space-y-2 text-sm text-slate-700 list-decimal pl-5">
+                    <li>Select each icon image together with its matching text label and press <kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-300 rounded font-mono text-xs font-bold">Ctrl + G</kbd> (Windows) or <kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-300 rounded font-mono text-xs font-bold">Cmd + G</kbd> (Mac) to group them into a pair.</li>
+                    <li>Double-click each group and image layer to rename it clearly. <strong>Zero default or messy file names</strong> (such as <code class="text-figma-coral font-mono text-xs">Group 1</code>, <code class="text-figma-coral font-mono text-xs">image 1</code>, <code class="text-figma-coral font-mono text-xs">Frame 1</code>, or <code class="text-figma-coral font-mono text-xs">download (2).png</code>) may remain in your file.</li>
+                </ol>
+
+                <!-- Example of Good vs. Bad Layer Architecture (Exact PDF Tree + Interactive Rename Practice) -->
+                <div class="space-y-3 pt-2">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h4 class="font-display text-base font-extrabold text-obmc-tealDark">Example of Good vs. Bad Layer Architecture:</h4>
+                        <span class="text-xs font-mono text-slate-500">Click any item on the left to test renaming it!</span>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 rounded-2xl border border-slate-300 overflow-hidden shadow-2xs">
+                        <!-- Left Column: Unorganized (0 pts) -->
+                        <div class="bg-slate-50/80 border-b md:border-b-0 md:border-r border-slate-300 p-5 space-y-3">
+                            <div class="flex items-center gap-2 font-display font-extrabold text-sm text-slate-800 pb-2 border-b border-slate-200">
+                                <span class="w-5 h-5 rounded bg-red-100 text-red-600 flex items-center justify-center text-xs font-bold">✕</span>
+                                <span>Unorganized (0 pts)</span>
+                            </div>
+
+                            <div class="font-mono text-xs space-y-3 pt-1">
+                                <div>
+                                    <span class="inline-block bg-slate-200/90 text-slate-800 px-3 py-1 rounded-full font-bold">Frame 1</span>
+                                </div>
+                                <div class="pl-7 tree-branch">
+                                    <span class="inline-block bg-slate-200/90 text-slate-800 px-3 py-1 rounded-full font-bold">Group 1</span>
+                                </div>
+                                <div class="pl-14 tree-branch">
+                                    <span class="inline-block bg-slate-200/90 text-slate-800 px-3 py-1 rounded-full font-bold">image 1</span>
+                                </div>
+                                <div class="pl-14 tree-branch">
+                                    <span class="inline-block bg-slate-200/90 text-slate-800 px-3 py-1 rounded-full font-bold">Search</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Right Column: Clean Architecture (2 pts) -->
+                        <div class="bg-obmc-tealLight/50 p-5 space-y-3">
+                            <div class="flex items-center gap-2 font-display font-extrabold text-sm text-obmc-tealDark pb-2 border-b border-obmc-teal/20">
+                                <span class="w-5 h-5 rounded bg-figma-emerald text-white flex items-center justify-center text-xs font-bold">✓</span>
+                                <span>Clean Architecture (2 pts)</span>
+                            </div>
+
+                            <div class="font-mono text-xs space-y-3 pt-1">
+                                <div>
+                                    <span class="inline-block bg-teal-100/90 text-obmc-tealDark border border-obmc-teal/20 px-3 py-1 rounded-full font-bold">Icon_Set_Container</span>
+                                </div>
+                                <div class="pl-7 tree-branch">
+                                    <span class="inline-block bg-teal-100/90 text-obmc-tealDark border border-obmc-teal/20 px-3 py-1 rounded-full font-bold">Icon_Search</span>
+                                </div>
+                                <div class="pl-14 tree-branch">
+                                    <span class="inline-block bg-teal-100/90 text-obmc-tealDark border border-obmc-teal/20 px-3 py-1 rounded-full font-bold">Img_Search_Icon</span>
+                                </div>
+                                <div class="pl-14 tree-branch">
+                                    <span class="inline-block bg-teal-100/90 text-obmc-tealDark border border-obmc-teal/20 px-3 py-1 rounded-full font-bold">Label_Search</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </article>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- SECTION III: STUDENT PRE-SUBMISSION CHECKLIST                     -->
+        <!-- ================================================================= -->
+        <section id="sec-checklist" class="bg-white rounded-3xl p-6 sm:p-8 border-2 border-obmc-teal/25 shadow-xs space-y-6">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <span class="w-10 h-10 rounded-xl bg-obmc-teal text-white font-display font-extrabold flex items-center justify-center text-base shrink-0">III</span>
+                    <div>
+                        <h2 class="font-display text-xl sm:text-2xl font-extrabold text-obmc-tealDark">Student Pre-Submission Checklist</h2>
+                        <p class="text-xs sm:text-sm text-slate-600">Check each box before copying your Figma share link (auto-saves in your browser):</p>
+                    </div>
+                </div>
+                <span id="card-checklist-status" class="px-3.5 py-1.5 rounded-xl bg-obmc-tealLight text-obmc-tealDark font-mono text-xs font-extrabold">
+                    0 / 5 Checked
+                </span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs sm:text-sm">
+                <label class="flex items-start gap-3 p-4 rounded-2xl border border-slate-200 hover:border-obmc-teal bg-slate-50/70 cursor-pointer transition">
+                    <input type="checkbox" data-chk="chk_filename" onchange="handleChecklistChange()" class="mt-0.5 w-4 h-4 rounded accent-obmc-teal cursor-pointer">
+                    <span><strong>File Name:</strong> Follows <code class="font-mono text-xs text-obmc-teal font-bold">GH_[ICT8Section]_Q3Drill1_[LastName Firstname]</code> format.</span>
+                </label>
+
+                <label class="flex items-start gap-3 p-4 rounded-2xl border border-slate-200 hover:border-obmc-teal bg-slate-50/70 cursor-pointer transition">
+                    <input type="checkbox" data-chk="chk_images" onchange="handleChecklistChange()" class="mt-0.5 w-4 h-4 rounded accent-obmc-teal cursor-pointer">
+                    <span><strong>5 Icon Images:</strong> Search, Notification Bell, User Avatar, Play Badge, and Star Rating are inserted cleanly at <strong>48 × 48 px</strong> without stretching.</span>
+                </label>
+
+                <label class="flex items-start gap-3 p-4 rounded-2xl border border-slate-200 hover:border-obmc-teal bg-slate-50/70 cursor-pointer transition">
+                    <input type="checkbox" data-chk="chk_alignment" onchange="handleChecklistChange()" class="mt-0.5 w-4 h-4 rounded accent-obmc-teal cursor-pointer">
+                    <span><strong>Consistent Alignment:</strong> All 5 icon images are evenly spaced in a neat row with matching <code>12px–14px</code> text labels underneath.</span>
+                </label>
+
+                <label class="flex items-start gap-3 p-4 rounded-2xl border border-slate-200 hover:border-obmc-teal bg-slate-50/70 cursor-pointer transition">
+                    <input type="checkbox" data-chk="chk_layers" onchange="handleChecklistChange()" class="mt-0.5 w-4 h-4 rounded accent-obmc-teal cursor-pointer">
+                    <span><strong>Zero Default Layer Names:</strong> Every group and image layer inside the Layers Panel has a descriptive name.</span>
+                </label>
+
+                <label class="md:col-span-2 flex items-start gap-3 p-4 rounded-2xl border border-slate-200 hover:border-obmc-teal bg-slate-50/70 cursor-pointer transition">
+                    <input type="checkbox" data-chk="chk_share" onchange="handleChecklistChange()" class="mt-0.5 w-4 h-4 rounded accent-obmc-teal cursor-pointer">
+                    <span><strong>Share Settings:</strong> Clicked <strong>Share</strong> → set access to <strong>"Anyone with the link"</strong> and permission to <strong>"Can view"</strong>.</span>
+                </label>
+            </div>
+
+            <div id="checklist-complete-alert" class="hidden p-4 rounded-2xl bg-emerald-50 border border-emerald-300 text-emerald-950 text-xs sm:text-sm font-bold flex items-center gap-3">
+                <span class="text-xl">🎉</span>
+                <span>All 5 checklist requirements are complete! Your Drill 1 Figma file is ready to share and submit.</span>
+            </div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- SECTION IV & V: HOW TO SHARE YOUR LINK & SAMPLE OUTPUT            -->
+        <!-- ================================================================= -->
+        <section id="sec-share-sample" class="space-y-12">
+            
+            <!-- SECTION IV: How to Share Your Figma Link -->
+            <div class="bg-obmc-tealDark text-white rounded-3xl p-6 sm:p-8 border border-obmc-teal shadow-md space-y-6">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-3">
+                        <span class="w-10 h-10 rounded-xl bg-obmc-gold text-slate-950 font-display font-extrabold flex items-center justify-center text-base shrink-0">IV</span>
+                        <div>
+                            <h2 class="font-display text-xl sm:text-2xl font-extrabold">How to Share Your Figma Link</h2>
+                            <p class="text-xs sm:text-sm text-slate-200">Follow these 3 exact clicks so your teacher can view and grade your Drill 1 file without hitting a locked screen:</p>
+                        </div>
+                    </div>
+
+                    <div class="px-3.5 py-2 rounded-xl bg-slate-950/70 border border-figma-emerald/50 text-xs font-mono text-figma-emerald font-bold">
+                        Permission Check: Anyone with link • Can view ✓
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="bg-white/10 backdrop-blur-xs rounded-2xl p-5 border border-white/15 space-y-2">
+                        <div class="w-8 h-8 rounded-lg bg-figma-blue text-white font-mono font-extrabold text-sm flex items-center justify-center">1</div>
+                        <h3 class="font-display font-extrabold text-base text-white">Click the Blue "Share" Button</h3>
+                        <p class="text-xs text-slate-200 leading-relaxed">Located in the top-right corner of your Figma toolbar.</p>
+                    </div>
+
+                    <div class="bg-white/10 backdrop-blur-xs rounded-2xl p-5 border border-white/15 space-y-2">
+                        <div class="w-8 h-8 rounded-lg bg-obmc-gold text-slate-950 font-mono font-extrabold text-sm flex items-center justify-center">2</div>
+                        <h3 class="font-display font-extrabold text-base text-white">Set Access &amp; Permission</h3>
+                        <p class="text-xs text-slate-200 leading-relaxed">Select <strong>"Anyone with the link"</strong> and <strong>"Can view"</strong>.</p>
+                    </div>
+
+                    <div class="bg-white/10 backdrop-blur-xs rounded-2xl p-5 border border-white/15 space-y-2">
+                        <div class="w-8 h-8 rounded-lg bg-figma-emerald text-slate-950 font-mono font-extrabold text-sm flex items-center justify-center">3</div>
+                        <h3 class="font-display font-extrabold text-base text-white">Click "Copy link" &amp; Submit</h3>
+                        <p class="text-xs text-slate-200 leading-relaxed">Paste the link into your class assignment portal!</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECTION V: Interactive Sample Output (Figma UI3 Dark Workspace) -->
+            <div class="space-y-5">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-3">
+                        <span class="w-10 h-10 rounded-xl bg-obmc-teal text-white font-display font-extrabold flex items-center justify-center text-base shrink-0">V</span>
+                        <div>
+                            <h2 class="font-display text-xl sm:text-2xl font-extrabold text-obmc-tealDark">Sample Output (10 / 10 Reference)</h2>
+                            <p class="text-xs sm:text-sm text-slate-600">Click any icon inside the sample Figma canvas below to inspect its layer hierarchy and 48 × 48 px Design Inspector settings.</p>
+                        </div>
+                    </div>
+                    <span class="text-xs font-mono font-bold bg-white border border-slate-300 px-3 py-1.5 rounded-xl text-slate-700">
+                        Figma UI3 Workspace Preview
+                    </span>
+                </div>
+
+                <!-- Simulated Figma UI3 Workspace -->
+                <div class="bg-figma-dark text-white rounded-3xl overflow-hidden border-2 border-slate-700 shadow-xl">
+                    <!-- Top Header Bar -->
+                    <div class="bg-figma-panel px-4 py-2.5 flex items-center justify-between border-b border-black/40 text-xs">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-2.5 h-2.5 rounded-full bg-figma-coral"></span>
+                            <span class="w-2.5 h-2.5 rounded-full bg-obmc-gold"></span>
+                            <span class="w-2.5 h-2.5 rounded-full bg-figma-emerald"></span>
+                            <span id="sample-ui-filename" class="font-mono font-bold text-white ml-1">GH_ICT8E_Q3Drill1_Santos Juan</span>
+                            <span class="text-slate-400 hidden sm:inline">• Drafts</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="bg-figma-blue text-white font-bold px-3 py-1 rounded-md text-[11px]">Share</span>
+                            <span class="text-slate-300 font-mono text-[11px]">100%</span>
+                        </div>
+                    </div>
+
+                    <!-- 3-Pane Figma UI3 Layout -->
+                    <div class="grid grid-cols-1 lg:grid-cols-12">
+                        <!-- Left Layers Panel (3 cols) -->
+                        <div class="lg:col-span-3 bg-figma-panel/90 border-b lg:border-b-0 lg:border-r border-black/40 p-4 font-mono text-[11px] space-y-2">
+                            <div class="text-slate-400 font-bold uppercase tracking-wider pb-1 border-b border-white/10">Layers</div>
+                            <div class="text-white font-bold flex items-center gap-1.5">
+                                <span class="text-slate-400">#</span> Icon_Set_Container
+                            </div>
+                            <div id="sample-layers-list" class="pl-3 space-y-1.5">
+                                <!-- Rendered dynamically by JS -->
+                            </div>
+                        </div>
+
+                        <!-- Center Canvas (6 cols) -->
+                        <div class="lg:col-span-6 bg-figma-dark p-6 sm:p-10 flex flex-col items-center justify-center min-h-[300px] relative">
+                            <div class="w-full max-w-lg space-y-1.5">
+                                <div class="text-[10px] font-mono text-slate-400">Icon_Set_Container (800 × 300)</div>
+                                <div class="bg-white rounded-lg p-6 sm:p-8 shadow-2xl">
+                                    <div class="grid grid-cols-5 gap-2 sm:gap-4 items-center text-center">
+                                        <!-- 1. Search -->
+                                        <button type="button" onclick="selectSampleIcon(0)" id="sample-icon-0" class="group flex flex-col items-center p-2 rounded-lg border-2 border-figma-blue bg-blue-50/40 transition cursor-pointer">
+                                            <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-gradient-to-br from-sky-100 to-blue-200 flex items-center justify-center shadow-2xs">
+                                                <svg class="w-6 h-6 text-figma-blue" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                                    <circle cx="11" cy="11" r="7"></circle>
+                                                    <line x1="20" y1="20" x2="16.2" y2="16.2"></line>
+                                                </svg>
+                                            </div>
+                                            <span class="mt-2 font-sans font-bold text-xs text-slate-900">Search</span>
+                                        </button>
+
+                                        <!-- 2. Alerts -->
+                                        <button type="button" onclick="selectSampleIcon(1)" id="sample-icon-1" class="group flex flex-col items-center p-2 rounded-lg border-2 border-transparent hover:border-figma-blue/50 transition cursor-pointer">
+                                            <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-gradient-to-br from-amber-100 to-yellow-200 flex items-center justify-center shadow-2xs">
+                                                <svg class="w-6 h-6 text-amber-500" viewBox="0 0 24 24" fill="currentColor">
+                                                    <path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.63-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.64 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/>
+                                                </svg>
+                                            </div>
+                                            <span class="mt-2 font-sans font-bold text-xs text-slate-900">Alerts</span>
+                                        </button>
+
+                                        <!-- 3. Profile -->
+                                        <button type="button" onclick="selectSampleIcon(2)" id="sample-icon-2" class="group flex flex-col items-center p-2 rounded-lg border-2 border-transparent hover:border-figma-blue/50 transition cursor-pointer">
+                                            <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-gradient-to-br from-teal-100 to-emerald-200 flex items-center justify-center shadow-2xs">
+                                                <svg class="w-6 h-6 text-obmc-teal" viewBox="0 0 24 24" fill="currentColor">
+                                                    <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
+                                                </svg>
+                                            </div>
+                                            <span class="mt-2 font-sans font-bold text-xs text-slate-900">Profile</span>
+                                        </button>
+
+                                        <!-- 4. Play -->
+                                        <button type="button" onclick="selectSampleIcon(3)" id="sample-icon-3" class="group flex flex-col items-center p-2 rounded-lg border-2 border-transparent hover:border-figma-blue/50 transition cursor-pointer">
+                                            <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-2xs">
+                                                <svg class="w-5 h-5 text-white ml-0.5" viewBox="0 0 24 24" fill="currentColor">
+                                                    <polygon points="6 4 20 12 6 20 6 4"></polygon>
+                                                </svg>
+                                            </div>
+                                            <span class="mt-2 font-sans font-bold text-xs text-slate-900">Play</span>
+                                        </button>
+
+                                        <!-- 5. Favorite -->
+                                        <button type="button" onclick="selectSampleIcon(4)" id="sample-icon-4" class="group flex flex-col items-center p-2 rounded-lg border-2 border-transparent hover:border-figma-blue/50 transition cursor-pointer">
+                                            <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-gradient-to-br from-yellow-100 to-amber-200 flex items-center justify-center shadow-2xs">
+                                                <svg class="w-6 h-6 text-obmc-goldDark" viewBox="0 0 24 24" fill="currentColor">
+                                                    <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                                                </svg>
+                                            </div>
+                                            <span class="mt-2 font-sans font-bold text-xs text-slate-900">Favorite</span>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Simulated Bottom UI3 Floating Toolbar -->
+                            <div class="mt-6 bg-figma-panel border border-white/10 rounded-xl px-3 py-1.5 flex items-center gap-3 text-slate-300 text-xs">
+                                <span class="bg-figma-blue text-white p-1 rounded"><i data-lucide="mouse-pointer-2" class="w-3.5 h-3.5"></i></span>
+                                <i data-lucide="hash" class="w-3.5 h-3.5"></i>
+                                <i data-lucide="square" class="w-3.5 h-3.5"></i>
+                                <i data-lucide="pen-tool" class="w-3.5 h-3.5"></i>
+                                <i data-lucide="type" class="w-3.5 h-3.5"></i>
+                            </div>
+                        </div>
+
+                        <!-- Right Design Inspector (3 cols) -->
+                        <div class="lg:col-span-3 bg-figma-panel/90 border-t lg:border-t-0 lg:border-l border-black/40 p-4 font-mono text-[11px] space-y-3">
+                            <div class="flex items-center gap-3 border-b border-white/10 pb-2">
+                                <span class="text-white font-bold">Design</span>
+                                <span class="text-slate-400">Prototype</span>
+                            </div>
+
+                            <div class="space-y-2">
+                                <div class="text-slate-400 text-[10px] uppercase">Selected Layer</div>
+                                <div id="inspector-selected-name" class="text-obmc-gold font-bold">Img_Search_Icon</div>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-2 pt-1">
+                                <div class="bg-black/30 px-2 py-1.5 rounded border border-white/10 flex justify-between">
+                                    <span class="text-slate-400">X</span>
+                                    <span id="inspector-x-val" class="text-white">112</span>
+                                </div>
+                                <div class="bg-black/30 px-2 py-1.5 rounded border border-white/10 flex justify-between">
+                                    <span class="text-slate-400">Y</span>
+                                    <span class="text-white">126</span>
+                                </div>
+                                <div class="bg-black/30 px-2 py-1.5 rounded border border-figma-blue/50 flex justify-between">
+                                    <span class="text-slate-400">W</span>
+                                    <span class="text-white font-bold">48</span>
+                                </div>
+                                <div class="bg-black/30 px-2 py-1.5 rounded border border-figma-blue/50 flex justify-between">
+                                    <span class="text-slate-400">H</span>
+                                    <span class="text-white font-bold">48</span>
+                                </div>
+                            </div>
+
+                            <div class="bg-emerald-950/60 border border-figma-emerald/40 rounded-lg p-2 text-[10px] text-figma-emerald flex items-center justify-between">
+                                <span>Constrain Proportions</span>
+                                <span class="font-bold">🔗 Active</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- SECTION VI: INTERACTIVE GRADING RUBRIC (10 POINTS TOTAL)          -->
+        <!-- ================================================================= -->
+        <section id="sec-rubric" class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-xs space-y-6">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <span class="w-10 h-10 rounded-xl bg-obmc-teal text-white font-display font-extrabold flex items-center justify-center text-base shrink-0">VI</span>
+                    <div>
+                        <h2 class="font-display text-xl sm:text-2xl font-extrabold text-obmc-tealDark">Grading Rubric (10 Points Total)</h2>
+                        <p class="text-xs sm:text-sm text-slate-600">Click any level in each row below to calculate your projected Drill 1 score:</p>
+                    </div>
+                </div>
+
+                <div class="bg-obmc-tealDark text-white px-4 py-2.5 rounded-2xl flex items-center gap-3 border border-obmc-teal">
+                    <span class="text-[11px] font-mono text-slate-300">PROJECTED SCORE:</span>
+                    <span id="rubric-total-score" class="font-mono text-lg font-extrabold text-obmc-gold">10 / 10 pts</span>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-xs">
+                    <thead>
+                        <tr class="bg-obmc-teal text-white font-mono uppercase text-[11px]">
+                            <th class="p-3.5 rounded-tl-xl border-r border-white/15 w-1/4">Criteria</th>
+                            <th class="p-3.5 border-r border-white/15 w-1/4">Exellent (2 pts)</th>
+                            <th class="p-3.5 border-r border-white/15 w-1/4">Standard (1 pt)</th>
+                            <th class="p-3.5 rounded-tr-xl w-1/4">Needs Improvement (0 pts)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="rubric-table-body" class="divide-y divide-slate-200 border border-slate-200">
+                        <!-- Rendered dynamically from exact PDF rubric criteria -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="bg-white border-t border-slate-200 py-8">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-600">
+            <div class="flex items-center gap-2 font-bold text-obmc-teal">
+                <span class="w-2.5 h-2.5 rounded-full bg-obmc-gold"></span>
+                <span>OBMC Junior High School • ICT 8 (3rd Quarter, AY 2026–2027)</span>
+            </div>
+            <div class="font-mono text-slate-500">Drill 1: User Interface Icon &amp; Layer Architecture Lab (10 Points)</div>
+        </div>
+    </footer>
+
+    <!-- ===================================================================== -->
+    <!-- INTERACTIVE JAVASCRIPT                                                -->
+    <!-- ===================================================================== -->
+    <script>
+        lucide.createIcons();
+
+        function showToast(msg) {
+            const box = document.getElementById('toast-box');
+            document.getElementById('toast-message').textContent = msg;
+            box.classList.remove('hidden');
+            clearTimeout(window.toastTimeout);
+            window.toastTimeout = setTimeout(() => box.classList.add('hidden'), 2400);
+        }
+
+        function copyTextFallback(text) {
+            const temp = document.createElement('textarea');
+            temp.value = text;
+            document.body.appendChild(temp);
+            temp.select();
+            try { document.execCommand('copy'); } catch (e) {}
+            document.body.removeChild(temp);
+        }
+
+        // =====================================================================
+        // 1. PART A: OBMC FILENAME GENERATOR
+        // =====================================================================
+        function updateGeneratedFilename() {
+            const rawSec = document.getElementById('gen-section').value.trim() || 'ICT8E';
+            const rawName = document.getElementById('gen-fullname').value.trim() || 'Santos Juan';
+            const cleanSec = rawSec.replace(/[^a-zA-Z0-9]/g, '');
+            const cleanName = rawName.replace(/[^a-zA-Z0-9 ]/g, '').trim();
+            const finalName = `GH_${cleanSec}_Q3Drill1_${cleanName}`;
+
+            document.getElementById('generated-filename-output').textContent = finalName;
+            document.getElementById('sample-ui-filename').textContent = finalName;
+        }
+
+        function copyGeneratedFilename() {
+            const name = document.getElementById('generated-filename-output').textContent.trim();
+            copyTextFallback(name);
+            const btnLabel = document.getElementById('copy-filename-label');
+            btnLabel.textContent = 'Copied! ✓';
+            showToast(`Copied "${name}" to clipboard!`);
+            setTimeout(() => { btnLabel.textContent = 'Copy Title'; }, 2000);
+        }
+
+        // =====================================================================
+        // 2. PART B: CONSTRAIN PROPORTIONS (🔗) SIMULATOR
+        // =====================================================================
+        let isConstrained = true;
+        function toggleConstrainDemo() {
+            isConstrained = !isConstrained;
+            const btn = document.getElementById('constrain-toggle-btn');
+            const icon = document.getElementById('constrain-link-icon');
+            const text = document.getElementById('constrain-btn-text');
+            const box = document.getElementById('constrain-icon-box');
+            const bell = document.getElementById('constrain-bell-svg');
+            const caption = document.getElementById('constrain-caption');
+            const wVal = document.getElementById('constrain-w-val');
+            const hVal = document.getElementById('constrain-h-val');
+            const explain = document.getElementById('constrain-explain');
+
+            if (isConstrained) {
+                btn.className = 'px-3 py-1 rounded-lg bg-figma-emerald text-slate-950 font-mono font-extrabold text-xs flex items-center gap-1.5 transition cursor-pointer';
+                icon.textContent = '🔗';
+                text.textContent = 'Constrain Proportions: ON';
+                box.className = 'w-12 h-12 rounded-xl bg-amber-400/20 border-2 border-obmc-gold flex items-center justify-center transition-all duration-300';
+                bell.style.transform = 'scale(1, 1)';
+                caption.className = 'text-[10px] font-mono text-figma-emerald mt-2 font-bold';
+                caption.textContent = '48 × 48 Square ✓';
+                wVal.textContent = '48';
+                hVal.textContent = '48';
+                explain.innerHTML = 'Link icon <strong>🔗 is ON</strong>: W and H stay locked in a 1:1 ratio with zero distortion!';
+            } else {
+                btn.className = 'px-3 py-1 rounded-lg bg-figma-coral text-white font-mono font-extrabold text-xs flex items-center gap-1.5 transition cursor-pointer';
+                icon.textContent = '⛓️‍💥';
+                text.textContent = 'Constrain Proportions: OFF';
+                box.className = 'w-24 h-8 rounded-xl bg-figma-coral/20 border-2 border-figma-coral flex items-center justify-center transition-all duration-300';
+                bell.style.transform = 'scaleX(1.85) scaleY(0.72)';
+                caption.className = 'text-[10px] font-mono text-figma-coral mt-2 font-bold';
+                caption.textContent = 'Stretched / Squished ✗';
+                wVal.textContent = '96';
+                hVal.textContent = '32';
+                explain.innerHTML = 'Link icon <strong>OFF</strong>: dragging a handle stretches or squishes your icon image!';
+            }
+        }
+
+        // =====================================================================
+        // 3. PART C: LIVE LABEL TYPOGRAPHY PREVIEWER
+        // =====================================================================
+        function updateLabelPreview() {
+            const fontClass = document.getElementById('label-font-select').value;
+            const sizeVal = document.getElementById('label-size-select').value;
+            const row = document.getElementById('live-labels-row');
+            const readout = document.getElementById('label-spec-readout');
+
+            row.className = `grid grid-cols-5 gap-2 text-center ${fontClass}`;
+            row.style.fontSize = sizeVal;
+            const fontLabel = fontClass === 'font-roboto' ? 'Roboto' : 'Inter';
+            readout.textContent = `${fontLabel} • ${sizeVal} ✓`;
+        }
+
+        // =====================================================================
+        // 4. SECTION III: PERSISTENT PRE-SUBMISSION CHECKLIST
+        // =====================================================================
+        const OBMC_DRILL1_CHK_KEY = 'obmc_ict8_drill1_checklist_v1';
+
+        function loadChecklist() {
+            try {
+                const saved = JSON.parse(localStorage.getItem(OBMC_DRILL1_CHK_KEY) || '{}');
+                document.querySelectorAll('input[data-chk]').forEach(cb => {
+                    cb.checked = Boolean(saved[cb.getAttribute('data-chk')]);
+                });
+            } catch (e) {}
+            updateChecklistUI(false);
+        }
+
+        function handleChecklistChange() {
+            const state = {};
+            document.querySelectorAll('input[data-chk]').forEach(cb => {
+                state[cb.getAttribute('data-chk')] = cb.checked;
+            });
+            try { localStorage.setItem(OBMC_DRILL1_CHK_KEY, JSON.stringify(state)); } catch (e) {}
+            updateChecklistUI(true);
+        }
+
+        function updateChecklistUI(triggerConfetti) {
+            const boxes = document.querySelectorAll('input[data-chk]');
+            let done = 0;
+            boxes.forEach(cb => { if (cb.checked) done++; });
+
+            const total = boxes.length;
+            const pct = Math.round((done / total) * 100);
+
+            document.getElementById('nav-checklist-counter').textContent = `${done} / ${total} Ready`;
+            document.getElementById('card-checklist-status').textContent = `${done} / ${total} Checked`;
+            document.getElementById('top-checklist-bar').style.width = `${pct}%`;
+
+            const alertBox = document.getElementById('checklist-complete-alert');
+            const dot = document.getElementById('nav-status-dot');
+
+            if (done === total) {
+                alertBox.classList.remove('hidden');
+                dot.className = 'w-2.5 h-2.5 rounded-full bg-figma-emerald animate-ping';
+                if (triggerConfetti && typeof confetti === 'function') {
+                    confetti({ particleCount: 85, spread: 70, origin: { y: 0.7 } });
+                }
+            } else {
+                alertBox.classList.add('hidden');
+                dot.className = 'w-2.5 h-2.5 rounded-full bg-obmc-gold';
+            }
+        }
+
+        loadChecklist();
+
+        // =====================================================================
+        // 5. SECTION V: INTERACTIVE SAMPLE OUTPUT INSPECTOR
+        // =====================================================================
+        const sampleItems = [
+            { group: 'Icon_Search', img: 'Img_Search_Icon', label: 'Label_Search', x: 112 },
+            { group: 'Icon_Alerts', img: 'Img_Alerts_Icon', label: 'Label_Alerts', x: 244 },
+            { group: 'Icon_Profile', img: 'Img_Profile_Icon', label: 'Label_Profile', x: 376 },
+            { group: 'Icon_Play', img: 'Img_Play_Icon', label: 'Label_Play', x: 508 },
+            { group: 'Icon_Favorite', img: 'Img_Favorite_Icon', label: 'Label_Favorite', x: 640 }
+        ];
+
+        function selectSampleIcon(selectedIndex) {
+            const layersContainer = document.getElementById('sample-layers-list');
+            layersContainer.innerHTML = '';
+
+            sampleItems.forEach((item, idx) => {
+                const isSelected = idx === selectedIndex;
+                const cardBtn = document.getElementById(`sample-icon-${idx}`);
+                if (cardBtn) {
+                    cardBtn.className = isSelected
+                        ? 'group flex flex-col items-center p-2 rounded-lg border-2 border-figma-blue bg-blue-50/50 transition cursor-pointer'
+                        : 'group flex flex-col items-center p-2 rounded-lg border-2 border-transparent hover:border-figma-blue/40 transition cursor-pointer';
+                }
+
+                const block = document.createElement('div');
+                block.className = 'space-y-1';
+                block.innerHTML = `
+                    <div onclick="selectSampleIcon(${idx})" class="cursor-pointer px-2 py-1 rounded ${isSelected ? 'bg-figma-blue/25 text-white font-bold' : 'text-slate-300 hover:bg-white/5'}">
+                        ▾ ${item.group}
+                    </div>
+                    <div class="pl-4 space-y-0.5 text-[10px]">
+                        <div onclick="selectSampleIcon(${idx})" class="cursor-pointer px-2 py-0.5 rounded ${isSelected ? 'bg-figma-blue text-white font-bold' : 'text-slate-400'}">
+                            🖼️ ${item.img}
+                        </div>
+                        <div class="px-2 py-0.5 text-slate-400">
+                            T ${item.label}
+                        </div>
+                    </div>
+                `;
+                layersContainer.appendChild(block);
+            });
+
+            document.getElementById('inspector-selected-name').textContent = sampleItems[selectedIndex].img;
+            document.getElementById('inspector-x-val').textContent = sampleItems[selectedIndex].x;
+        }
+
+        selectSampleIcon(0);
+
+        // =====================================================================
+        // 6. SECTION VI: INTERACTIVE GRADING RUBRIC (EXACT PDF TEXT)
+        // =====================================================================
+        const obmcRubricRows = [
+            {
+                title: '1. File Setup & Naming (2 pts)',
+                selected: 2,
+                cells: [
+                    { pts: 2, text: 'File follows exact GH_[ICT8Section]_Q3Drill1_[LastName Firstname] format inside a clean parent frame.' },
+                    { pts: 1, text: 'File is named, but misses one naming convention element or parent frame.' },
+                    { pts: 0, text: 'File remains Untitled or improperly named.' }
+                ]
+            },
+            {
+                title: '2. Image Placement & Sizing (2 pts)',
+                selected: 2,
+                cells: [
+                    { pts: 2, text: 'All 5 icon images are placed cleanly at 48 × 48 px with locked proportions (no distortion).' },
+                    { pts: 1, text: '3–4 icon images are placed, or 1–2 images appear stretched/unevenly sized.' },
+                    { pts: 0, text: 'Fewer than 3 images inserted or images are heavily distorted.' }
+                ]
+            },
+            {
+                title: '3. Typography & Labels (2 pts)',
+                selected: 2,
+                cells: [
+                    { pts: 2, text: 'All 5 icons have clear, consistent text labels (12–14px) aligned horizontally.' },
+                    { pts: 1, text: 'Labels are present, but font sizes or vertical alignments vary.' },
+                    { pts: 0, text: 'Missing text labels under icons.' }
+                ]
+            },
+            {
+                title: '4. Layer Architecture (2 pts)',
+                selected: 2,
+                cells: [
+                    { pts: 2, text: 'All pairs are logically grouped; 0 default or raw file names remain in the Layers Panel.' },
+                    { pts: 1, text: 'Most items are grouped, with 1–3 default names (image 1, Group 1) left over.' },
+                    { pts: 0, text: 'Layers are ungrouped and retain default/raw file names.' }
+                ]
+            },
+            {
+                title: '5. Visual Polish & Sharing (2 pts)',
+                selected: 2,
+                cells: [
+                    { pts: 2, text: 'Even spacing across icons; share link is set to Anyone with the link can view.' },
+                    { pts: 1, text: 'Minor spacing inconsistencies, or share permissions needed adjustment.' },
+                    { pts: 0, text: 'Disorganized canvas layout or restricted/broken share link.' }
+                ]
+            }
+        ];
+
+        function renderRubricTable() {
+            const tbody = document.getElementById('rubric-table-body');
+            tbody.innerHTML = '';
+            let totalPts = 0;
+
+            obmcRubricRows.forEach((row, rIdx) => {
+                totalPts += row.selected;
+                const tr = document.createElement('tr');
+                let html = `<td class="p-3.5 font-bold text-obmc-tealDark align-top bg-obmc-tealLight/50 border-r border-slate-200">${row.title}</td>`;
+
+                row.cells.forEach((cell, cIdx) => {
+                    const isSelected = row.selected === cell.pts;
+                    let style = 'hover:bg-slate-50 text-slate-700';
+                    if (isSelected) {
+                        if (cell.pts === 2) style = 'bg-emerald-50 ring-2 ring-inset ring-figma-emerald text-emerald-950 font-semibold';
+                        else if (cell.pts === 1) style = 'bg-obmc-goldLight ring-2 ring-inset ring-obmc-gold text-amber-950 font-semibold';
+                        else style = 'bg-red-50 ring-2 ring-inset ring-figma-coral text-red-950 font-semibold';
+                    }
+                    const borderR = cIdx < 2 ? 'border-r border-slate-200' : '';
+
+                    html += `
+                        <td onclick="selectRubricCell(${rIdx}, ${cell.pts})" class="p-3.5 align-top cursor-pointer transition ${borderR} ${style}">
+                            <div class="font-mono font-extrabold text-[11px] mb-1">${cell.pts} pt${cell.pts === 1 ? '' : 's'} ${isSelected ? '✓' : ''}</div>
+                            <div class="leading-relaxed">${cell.text}</div>
+                        </td>
+                    `;
+                });
+
+                tr.innerHTML = html;
+                tbody.appendChild(tr);
+            });
+
+            document.getElementById('rubric-total-score').textContent = `${totalPts} / 10 pts`;
+        }
+
+        function selectRubricCell(rIdx, pts) {
+            obmcRubricRows[rIdx].selected = pts;
+            renderRubricTable();
+        }
+
+        renderRubricTable();
+    </script>
+</body>
+</html>
